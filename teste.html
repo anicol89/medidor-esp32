@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tela de Testes 1200 Hz - Monitoramento CA</title>
+<script>
+  // Acesso só via senha no index.html. Mesmo hash do index.html (HASH_SENHA_TESTE).
+  (function () {
+    const HASH_SENHA_TESTE = "92eb2d4498a995cc525a3373fbe00ccbe25c053a439a30986a494e4b51e01ff6";
+    let ok = false;
+    try { ok = sessionStorage.getItem("acessoTeste") === HASH_SENHA_TESTE; } catch (e) {}
+    if (!ok) location.replace("index.html");
+  })();
+</script>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+  .container { max-width: 1300px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; border-bottom: 1px solid #334155; padding-bottom: 15px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 1.5rem; color: #38bdf8; }
+  .subtitle { font-size: 0.9rem; color: #94a3b8; margin-top: 5px; }
+  .nav a { background: #334155; color: #f8fafc; text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; margin-left: 6px; display: inline-block; }
+  .nav a:hover { background: #475569; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px 18px; border: 1px solid #334155; margin-bottom: 16px; }
+  .card-title { font-size: 0.8rem; text-transform: uppercase; color: #94a3b8; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { border: none; padding: 9px 15px; font-size: 0.9rem; font-weight: bold; border-radius: 6px; cursor: pointer; background: #334155; color: #f8fafc; }
+  button:hover { filter: brightness(1.15); }
+  button:disabled { opacity: .45; cursor: default; }
+  .b-con { background: #38bdf8; color: #0f172a; }
+  .b-demo { background: #a78bfa; color: #0f172a; }
+  .b-csv { background: #4ade80; color: #0f172a; }
+  .b-pause.on { background: #fbbf24; color: #0f172a; }
+  select, input[type=number] { background: #0f172a; color: #f8fafc; border: 1px solid #334155; padding: 7px 9px; border-radius: 6px; font-size: 0.88rem; }
+  input[type=number] { width: 70px; }
+  label { font-size: 0.85rem; color: #94a3b8; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: #cbd5e1; }
+  .status { display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.88rem; color: #94a3b8; margin-top: 12px; }
+  .status b { color: #f8fafc; font-family: Consolas, monospace; }
+  .dot { height: 10px; width: 10px; background: #64748b; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px 14px; }
+  .kpi small { display: block; color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; }
+  .kpi b { font-size: 1.5rem; font-family: Consolas, monospace; }
+  .kpi span { display: block; color: #94a3b8; font-size: 0.78rem; margin-top: 2px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+  .grid2b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .grid2 > *, .grid2b > * { min-width: 0; }   /* colunas não crescem com o conteúdo (mensagens longas) */
+  @media (max-width: 900px) { .grid2, .grid2b { grid-template-columns: 1fr; } }
+  canvas { width: 100%; display: block; }
+  .c-wave { height: 300px; } .c-slow { height: 230px; } .c-xy { height: 300px; }
+  .scroll { display: none; align-items: center; gap: 10px; margin-top: 10px; }
+  .scroll input { flex: 1; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid #334155; text-align: left; }
+  th { background: #0f172a; color: #38bdf8; font-size: 0.75rem; text-transform: uppercase; position: sticky; top: 0; }
+  #tbEv td { white-space: nowrap; font-family: Consolas, monospace; font-size: 0.82rem; }
+  .ev-box { height: 260px; overflow: auto; }
+  .log { background: #0f172a; border-radius: 8px; padding: 10px; height: 260px; overflow-y: auto; font: 12px/1.45 Consolas, monospace; color: #cbd5e1; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .log .m { color: #fbbf24; } .log .e { color: #f87171; } .log .i { color: #64748b; }
+  .warn { background: #422006; border: 1px solid #a16207; color: #fde68a; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 16px; display: none; }
+  .hint { color: #94a3b8; font-size: 0.82rem; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>🔬 Tela de Testes — amostras a 1200 Hz (USB)</h1>
+      <div class="subtitle">ESP32 ligado ao computador pela USB · Web Serial (Chrome ou Edge no computador)</div>
+    </div>
+    <div class="nav"><a href="index.html">⚡ Tempo Real</a><a href="baixar_csv.html">📊 Histórico / CSV</a><a href="index.html" onclick="try{sessionStorage.removeItem('acessoTeste')}catch(e){}">🔒 Sair</a></div>
+  </header>
+
+  <div class="warn" id="aviso"></div>
+
+  <div class="card">
+    <div class="toolbar">
+      <button class="b-con" id="btnCon">🔌 Conectar ESP32</button>
+      <button id="btnDes" disabled>Desconectar</button>
+      <button class="b-demo" id="btnDemo">▶ Demonstração</button>
+      <button class="b-pause" id="btnPausa">⏸ Pausar</button>
+      <button class="b-csv" id="btnCsv">📥 Exportar CSV</button>
+      <label>Baud <select id="baud"><option>921600</option><option>460800</option><option>115200</option></select></label>
+      <span class="chk"><input type="checkbox" id="semReset" checked> não reiniciar o ESP32 ao conectar</span>
+    </div>
+    <div class="status">
+      <span><span class="dot" id="dot"></span><b id="stCon">desconectado</b></span>
+      <span>Recebendo: <b id="stTaxa">0</b> amostras/s</span>
+      <span>fs informado: <b id="stFs">--</b> Hz</span>
+      <span>Lacunas (k): <b id="stGap">0</b></span>
+      <span>Descartadas no ESP32: <b id="stDesc">0</b></span>
+      <span>Linhas inválidas: <b id="stInv">0</b></span>
+      <span>Em memória: <b id="stMem">0 s</b></span>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><small>Frequência (janela lenta)</small><b id="kF">--</b><span id="kF2">mín -- · máx --</span></div>
+    <div class="kpi"><small>Ripple da frequência</small><b id="kFr">--</b><span>pico a pico na janela</span></div>
+    <div class="kpi"><small>Vrms (janela lenta)</small><b id="kV">--</b><span id="kV2">mín -- · máx --</span></div>
+    <div class="kpi"><small>Ripple do Vrms</small><b id="kVr">--</b><span>pico a pico na janela</span></div>
+    <div class="kpi"><small>DC residual em v</small><b id="kDc">--</b><span>média de v na janela rápida</span></div>
+    <div class="kpi"><small>Quadratura rms(vβ)/rms(vα)</small><b id="kQ">--</b><span>ideal 1,000</span></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title"><span>Forma de onda: v, vα, vβ</span>
+        <span>Janela rápida <select id="winF"><option value="0.05">50 ms</option><option value="0.1" selected>100 ms</option><option value="0.2">200 ms</option><option value="0.5">500 ms</option><option value="1">1 s</option><option value="2">2 s</option></select></span></div>
+      <canvas class="c-wave" id="cWave"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>Plano vα × vβ</span><span style="text-transform:none">círculo = quadratura perfeita</span></div>
+      <canvas class="c-xy" id="cXY"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>Frequência estimada f̂ (Hz) e Vrms (V)</span>
+      <span>Janela lenta <select id="winS"><option value="1">1 s</option><option value="5">5 s</option><option value="10" selected>10 s</option><option value="30">30 s</option><option value="60">60 s</option><option value="120">120 s</option></select></span></div>
+    <div class="grid2b">
+      <canvas class="c-slow" id="cF"></canvas>
+      <canvas class="c-slow" id="cV"></canvas>
+    </div>
+    <div class="scroll" id="scroll"><label>Navegar (pausado)</label><input type="range" id="pos" min="0" max="1000" value="1000"><b id="posTxt" style="font-family:Consolas;font-size:.85rem"></b></div>
+    <p class="hint">Linhas tracejadas amarelas: mensagens do ESP32 que não são amostras (ex.: “Historico 1min salvo”). Linha vermelha: evento detectado.</p>
+  </div>
+
+  <div class="grid2b">
+    <div class="card">
+      <div class="card-title"><span>Eventos detectados</span>
+        <span class="toolbar"><label>Δf ≥ <input type="number" id="thF" value="0.15" step="0.05"> Hz</label>
+        <label>ΔV ≥ <input type="number" id="thV" value="2" step="0.5"> %</label>
+        <span class="chk"><input type="checkbox" id="congela"> congelar no evento</span></span></div>
+      <div class="ev-box"><table><thead><tr><th>Hora (PC)</th><th>k</th><th>Tipo</th><th>Δf pico</th><th>ΔV pico</th></tr></thead><tbody id="tbEv"></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>Mensagens do ESP32</span><span class="toolbar"><span class="chk"><input type="checkbox" id="verStatus" checked> status de 1 s (#)</span><button id="btnLimpa" style="padding:4px 10px;font-size:.78rem">limpar</button></span></div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ============================== Armazenamento ==============================
+const CAP = 1200 * 150;                 // ~2,5 min a 1200 Hz
+const K  = new Uint32Array(CAP), V = new Float32Array(CAP), VA = new Float32Array(CAP),
+      VB = new Float32Array(CAP), F = new Float32Array(CAP), VR = new Float32Array(CAP);
+let n = 0;                               // total de amostras recebidas (índice absoluto)
+let fs = 1200.48, lastK = -1, gaps = 0, invalidas = 0, descartadas = 0, recebidasSeg = 0;
+let pausado = false, viewEnd = 0;
+const marcas = [];                       // {i, txt, tipo}
+const eventos = [];
+const $ = id => document.getElementById(id);
+const at = i => i % CAP;
+
+function inserir(k, v, va, vb, f, vr) {
+  if (pausado) return;
+  if (lastK >= 0) {
+    if (k > lastK + 1) gaps += k - lastK - 1;
+    else if (k <= lastK) { logMsg("Contador k reiniciou (ESP32 reiniciado?)", "e"); fRef = NaN; fSuave = NaN; evAtual = null; }
+  }
+  lastK = k;
+  const p = at(n);
+  K[p] = k; V[p] = v; VA[p] = va; VB[p] = vb; F[p] = f; VR[p] = vr;
+  n++; recebidasSeg++;
+  detectar(n - 1);
+}
+
+// ============================== Parser de linhas ==============================
+let resto = "";
+function processarTexto(txt) {
+  resto += txt;
+  let ini = 0, fim;
+  while ((fim = resto.indexOf("\n", ini)) >= 0) {
+    linha(resto.substring(ini, fim).replace(/\r$/, ""));
+    ini = fim + 1;
+  }
+  resto = resto.substring(ini);
+  if (resto.length > 4096) resto = "";
+}
+function linha(s) {
+  if (!s) return;
+  const c = s.charCodeAt(0);
+  if ((c >= 48 && c <= 57)) {             // começa com dígito -> amostra
+    const p = s.split(",");
+    if (p.length === 6) {
+      const k = +p[0], v = +p[1] / 10, va = +p[2] / 10, vb = +p[3] / 10, f = +p[4] / 1000, vr = +p[5] / 100;
+      if (isFinite(k) && isFinite(v) && isFinite(va) && isFinite(vb) && isFinite(f) && isFinite(vr)) { inserir(k, v, va, vb, f, vr); return; }
+    }
+    invalidas++; return;
+  }
+  if (s.startsWith("#dbg")) {
+    const mfs = s.match(/fs=([\d.]+)/), md = s.match(/descartadas=(\d+)/);
+    if (mfs) fs = +mfs[1];
+    if (md) descartadas = +md[1];
+    return;
+  }
+  if (s.startsWith("#")) { if ($("verStatus").checked) logMsg(s.substring(1).trim(), "i"); return; }
+  logMsg(s, "m");
+  if (!pausado && n > 0) { marcas.push({ i: n - 1, txt: s.slice(0, 40), tipo: "m" }); if (marcas.length > 300) marcas.shift(); }
+}
+
+// ============================== Log ==============================
+function hora() { const d = new Date(); return d.toLocaleTimeString("pt-BR") + "." + String(d.getMilliseconds()).padStart(3, "0"); }
+function logMsg(txt, cls) {
+  const el = $("log"), div = document.createElement("div");
+  div.className = cls || ""; div.textContent = hora() + "  " + txt;
+  el.appendChild(div);
+  while (el.childNodes.length > 300) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+$("btnLimpa").onclick = () => { $("log").innerHTML = ""; };
+
+// ============================== Detecção de eventos ==============================
+let fRef = NaN, vRef = NaN, holdoff = 0, evAtual = null, congelarEm = -1, inicioDet = 0, fSuave = NaN, vSuave = NaN;
+function detectar(i) {
+  const p = at(i);
+  const as = 1 - Math.exp(-1 / (0.05 * fs));        // suavização de 50 ms: ignora o ruído amostra a amostra
+  if (!isFinite(fSuave)) { fSuave = F[p]; vSuave = VR[p]; }
+  fSuave += as * (F[p] - fSuave); vSuave += as * (VR[p] - vSuave);
+  const f = fSuave, vr = vSuave;
+  const aquecendo = i - inicioDet < 3 * fs;       // 3 s iniciais: só aprende a referência
+  const a = 1 - Math.exp(-1 / ((aquecendo ? 0.2 : 2) * fs));   // referência lenta (2 s)
+  if (!isFinite(fRef)) { fRef = f; vRef = vr; inicioDet = i; estadoDet = "aprendendo a referência (3 s)"; tabelaEventos(); return; }
+  if (aquecendo) { fRef += a * (f - fRef); vRef += a * (vr - vRef); return; }
+  if (estadoDet !== "ativo") { estadoDet = "ativo desde " + hora().slice(0, 8); if (!eventos.length && !evAtual) tabelaEventos(); }
+  const df = f - fRef, dv = vRef > 1 ? (vr - vRef) / vRef * 100 : 0;
+  const thF = +$("thF").value || 1e9, thV = +$("thV").value || 1e9;
+  if (evAtual) {                                    // acompanha o pico durante 1 s
+    if (Math.abs(df) > Math.abs(evAtual.pf)) evAtual.pf = df;
+    if (Math.abs(dv) > Math.abs(evAtual.pv)) evAtual.pv = dv;
+    if (i - evAtual.i > fs) { finalizarEvento(); }
+  } else if (i > holdoff && (Math.abs(df) >= thF || Math.abs(dv) >= thV)) {
+    evAtual = { i, k: K[p], t: hora(), pf: df, pv: dv };
+    marcas.push({ i, txt: "evento", tipo: "e" });
+    tabelaEventos();
+    if ($("congela").checked && congelarEm < 0) congelarEm = i + Math.round(0.4 * +$("winS").value * fs);
+  }
+  if (!evAtual) { fRef += a * (f - fRef); vRef += a * (vr - vRef); }   // não contamina a referência
+  if (congelarEm >= 0 && i >= congelarEm) { congelarEm = -1; setPausa(true); }
+}
+function linhaEv(x, andamento) {
+  const sf = (x.pf >= 0 ? "+" : "") + x.pf.toFixed(3), sv = (x.pv >= 0 ? "+" : "") + x.pv.toFixed(2);
+  return `<tr${andamento ? ' style="color:#fbbf24"' : ''}><td>${x.t}</td><td>${x.k}</td><td>${andamento ? "em andamento…" : x.tipo}</td><td>${sf} Hz</td><td>${sv} %</td></tr>`;
+}
+let estadoDet = "aguardando amostras";
+function tabelaEventos() {
+  let h = evAtual ? linhaEv(evAtual, true) : "";
+  h += eventos.map(x => linhaEv(x, false)).join("");
+  if (!h) h = `<tr><td colspan="5" style="color:#94a3b8;white-space:normal">Nenhum evento. Detector: ${estadoDet}.</td></tr>`;
+  $("tbEv").innerHTML = h;
+}
+function finalizarEvento() {
+  const e = evAtual; evAtual = null; holdoff = e.i + 2 * fs;
+  const tipo = [];
+  if (Math.abs(e.pf) >= (+$("thF").value || 1e9)) tipo.push("Δf");
+  if (Math.abs(e.pv) >= (+$("thV").value || 1e9)) tipo.push("ΔV");
+  e.tipo = tipo.join(" + ") || "—";
+  eventos.unshift(e);
+  if (eventos.length > 100) eventos.pop();
+  tabelaEventos();
+}
+
+// ============================== Web Serial ==============================
+let porta = null, leitor = null, lendo = false, escritor = null, timerVida = null;
+// Comandos ao ESP32: 'S' liga o envio, 'H' sinal de vida (1 s), 'P' desliga.
+async function enviarCmd(c) { try { if (escritor) await escritor.write(new TextEncoder().encode(c)); } catch (e) {} }
+async function conectar() {
+  if (!("serial" in navigator)) { aviso("Este navegador não tem Web Serial. Use Chrome ou Edge no computador (a página precisa estar em https ou localhost)."); return; }
+  pararDemo();
+  try {
+    porta = await navigator.serial.requestPort();
+    await porta.open({ baudRate: +$("baud").value, bufferSize: 1 << 16 });
+    if ($("semReset").checked) { try { await porta.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) {} }
+  } catch (e) {
+    aviso("Não foi possível abrir a porta: " + e.message + ". Feche o Monitor Serial da IDE do Arduino, se estiver aberto.");
+    porta = null; return;
+  }
+  aviso(""); estadoConexao("conectado", "#4ade80");
+  try { escritor = porta.writable.getWriter(); } catch (e) { escritor = null; }
+  await enviarCmd("S");
+  timerVida = setInterval(() => enviarCmd("H"), 1000);   // se parar (página fechada), o ESP32 desliga em 3 s
+  $("btnCon").disabled = true; $("btnDes").disabled = false;
+  lendo = true;
+  const dec = new TextDecoder();
+  while (porta && porta.readable && lendo) {
+    leitor = porta.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await leitor.read();
+        if (done) break;
+        if (value) processarTexto(dec.decode(value, { stream: true }));
+      }
+    } catch (e) {
+      logMsg("Erro de leitura: " + e.message, "e");
+    } finally { leitor.releaseLock(); }
+  }
+}
+async function desconectar() {
+  lendo = false;
+  if (timerVida) { clearInterval(timerVida); timerVida = null; }
+  await enviarCmd("P");
+  try { if (escritor) { escritor.releaseLock(); } } catch (e) {}
+  escritor = null;
+  try { if (leitor) await leitor.cancel(); } catch (e) {}
+  try { if (porta) await porta.close(); } catch (e) {}
+  porta = null; leitor = null;
+  estadoConexao("desconectado", "#64748b");
+  $("btnCon").disabled = false; $("btnDes").disabled = true;
+}
+function estadoConexao(txt, cor) { $("stCon").textContent = txt; $("dot").style.background = cor; }
+function aviso(t) { const a = $("aviso"); a.textContent = t; a.style.display = t ? "block" : "none"; }
+$("btnCon").onclick = conectar;
+$("btnDes").onclick = desconectar;
+window.addEventListener("pagehide", () => { enviarCmd("P"); });   // melhor esforço; o timeout de 3 s garante
+if (navigator.serial) navigator.serial.addEventListener("disconnect", () => { logMsg("Porta USB desconectada", "e"); desconectar(); });
+
+// ============================== Demonstração (simula o ESP32) ==============================
+// Mesmo algoritmo do sogi_PLL.cpp (Tustin com prewarping, v_q normalizado, PI de velocidade),
+// alimentado por uma rede sintética. A cada 20 s simula um envio HTTP que atrasa a amostragem.
+let demoTimer = null;
+const demo = {};
+function iniciarDemo() {
+  if (porta) return;
+  Object.assign(demo, { fs: 1e6 / 833, k: 0, t0: performance.now(), th: 0, Ts: 833e-6, w: 2 * Math.PI * 60, wn: 2 * Math.PI * 60,
+    ks: 0.7, kp: 18.8, ki: 148, v1: 0, v2: 0, a1s: 0, a2s: 0, b1s: 0, b2s: 0, vq1: 0, dw1: 0, thp: 0,
+    hpY: 0, hpX: 0, atraso: 0, proxHttp: 5 });
+  const K_ = Math.tan(Math.PI * 0.5 * demo.Ts);
+  demo.ahp = (1 - K_) / (1 + K_); demo.bhp = 1 / (1 + K_);
+  fs = demo.fs;
+  estadoConexao("demonstração", "#a78bfa");
+  $("btnDemo").textContent = "■ Parar demonstração";
+  logMsg("Demonstração: rede de 220 V / 60 Hz com 3% de 3º harmônico e ruído; envio HTTP simulado a cada 20 s", "i");
+  demoTimer = setInterval(passoDemo, 50);
+}
+function pararDemo() {
+  if (!demoTimer) return;
+  clearInterval(demoTimer); demoTimer = null;
+  estadoConexao("desconectado", "#64748b");
+  $("btnDemo").textContent = "▶ Demonstração";
+}
+function passoDemo() {
+  const d = demo, alvo = Math.floor((performance.now() - d.t0) / 1000 * d.fs);
+  let saida = "";
+  while (d.k < alvo) {
+    const t = d.k / d.fs;
+    if (t >= d.proxHttp) { d.atraso = 400e-6; d.fimHttp = t + 1.0; d.proxHttp += 20; }
+    if (d.fimHttp && t >= d.fimHttp) { d.atraso = 0; d.fimHttp = 0; saida += "Historico 1min salvo [demo] -> HTTP 200\n"; }
+    const tr = t + d.atraso, fg = 60 + 0.02 * Math.sin(2 * Math.PI * t / 30);
+    d.th = 2 * Math.PI * (60 * tr + 0.02 * 30 / (2 * Math.PI) * (1 - Math.cos(2 * Math.PI * t / 30)));
+    let v = 311.13 * Math.cos(d.th) + 9.3 * Math.cos(3 * d.th + 0.4) + 1.5 * (Math.random() - 0.5) * 2;
+    v = Math.round(v / 0.6667) * 0.6667;                       // quantização ~1 mV × escala
+    // passa-altas
+    d.hpY = d.ahp * d.hpY + d.bhp * (v - d.hpX); d.hpX = v; const x0 = d.hpY;
+    // SOGI Tustin com prewarping
+    const wts = 2 * Math.tan(0.5 * d.w * d.Ts), xx = 2 * d.ks * wts, yy = wts * wts, inv = 1 / (xx + yy + 4);
+    const b0 = xx * inv, qb = d.ks * yy * inv, a1 = 2 * (4 - yy) * inv, a2 = (xx - yy - 4) * inv;
+    const va = b0 * (x0 - d.v2) + a1 * d.a1s + a2 * d.a2s;
+    const vb = qb * (x0 + 2 * d.v1 + d.v2) + a1 * d.b1s + a2 * d.b2s;
+    d.v2 = d.v1; d.v1 = x0; d.a2s = d.a1s; d.a1s = va; d.b2s = d.b1s; d.b1s = vb;
+    const amp = Math.hypot(va, vb);
+    let vq = (-va * Math.sin(d.thp) + vb * Math.cos(d.thp)) / Math.max(amp, 1e-6);
+    let dw = d.dw1 + d.kp * (vq - d.vq1) + d.ki * d.Ts * vq;
+    dw = Math.max(-62.83, Math.min(62.83, dw)); d.vq1 = vq; d.dw1 = dw;
+    d.w = d.wn + dw; d.thp += d.w * d.Ts; if (d.thp >= 2 * Math.PI) d.thp -= 2 * Math.PI;
+    const f = d.w / (2 * Math.PI), vr = amp * Math.SQRT1_2;
+    saida += d.k + "," + Math.round(x0 * 10) + "," + Math.round(va * 10) + "," + Math.round(vb * 10) + "," + Math.round(f * 1000) + "," + Math.round(vr * 100) + "\n";
+    d.k++;
+    if (d.k % 1200 === 0) {
+      saida += "#dbg fs=" + d.fs.toFixed(3) + " decima=1 descartadas=0 cols=k,v,va,vb,f,vrms\n";
+      saida += "# k=" + d.k + " | perd=0 | freq=" + f.toFixed(2) + " Hz | tempo_max=" + (120 + Math.round(Math.random() * 60)) + " us | Vrms=" + vr.toFixed(2) + " V | offset=1650.0 mV\n";
+    }
+  }
+  processarTexto(saida);
+}
+$("btnDemo").onclick = () => demoTimer ? pararDemo() : iniciarDemo();
+
+// ============================== Pausa / navegação ==============================
+function setPausa(p) {
+  pausado = p; viewEnd = n;
+  $("btnPausa").classList.toggle("on", p);
+  $("btnPausa").textContent = p ? "▶ Continuar" : "⏸ Pausar";
+  $("scroll").style.display = p ? "flex" : "none";
+  $("pos").value = 1000;
+  if (!p) { fRef = NaN; fSuave = NaN; evAtual = null; estadoDet = "aguardando amostras"; tabelaEventos(); }
+  desenhar();
+}
+$("btnPausa").onclick = () => setPausa(!pausado);
+$("pos").oninput = () => {
+  const guardadas = Math.min(n, CAP), wS = Math.round(+$("winS").value * fs);
+  const minEnd = n - guardadas + Math.min(wS, guardadas);
+  viewEnd = Math.round(minEnd + (n - minEnd) * (+$("pos").value / 1000));
+  desenhar();
+};
+["winF", "winS"].forEach(id => $(id).onchange = desenhar);
+
+// ============================== Exportar CSV ==============================
+$("btnCsv").onclick = () => {
+  const guardadas = Math.min(n, CAP);
+  if (!guardadas) { aviso("Ainda não há amostras para exportar."); return; }
+  const fmt = x => String(+x.toFixed(4)).replace(".", ",");
+  const partes = ["t_s;k;v;v_alpha;v_beta;freq_hz;vrms\n"];
+  const i0 = n - guardadas, k0 = K[at(i0)];
+  for (let i = i0; i < n; i++) {
+    const p = at(i);
+    partes.push(fmt((K[p] - k0) / fs) + ";" + K[p] + ";" + fmt(V[p]) + ";" + fmt(VA[p]) + ";" + fmt(VB[p]) + ";" + fmt(F[p]) + ";" + fmt(VR[p]) + "\n");
+  }
+  const blob = new Blob(["﻿" + partes.join("")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "amostras_1200Hz_" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+
+// ============================== Gráficos ==============================
+function prepararCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  return { g, W, H };
+}
+function ticks(lo, hi, n) {
+  const span = hi - lo || 1, st0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(st0)));
+  let st = mag; for (const m of [1, 2, 2.5, 5, 10]) if (m * mag >= st0) { st = m * mag; break; }
+  const out = []; for (let v = Math.ceil(lo / st) * st; v <= hi + st * 1e-9; v += st) out.push(Math.abs(v) < st * 1e-9 ? 0 : v);
+  return { out, st };
+}
+function casas(st) { return Math.max(0, Math.min(4, -Math.floor(Math.log10(st) + 1e-9))); }
+
+// séries temporais com decimação min/máx por pixel
+function plotSerie(cv, i0, i1, series, opt) {
+  const { g, W, H } = prepararCanvas(cv);
+  const mL = 58, mR = 10, mT = 10, mB = 28, pw = W - mL - mR, ph = H - mT - mB;
+  if (i1 - i0 < 2) { g.fillStyle = "#94a3b8"; g.font = "13px Segoe UI"; g.fillText("Aguardando amostras...", mL + 10, mT + 30); return; }
+  const N = i1 - i0, porPx = Math.max(1, Math.floor(N / pw));
+  let ymin = Infinity, ymax = -Infinity;
+  const pts = series.map(s => {
+    const arr = []; // [x, lo, hi]
+    for (let j = 0; j < N; j += porPx) {
+      let lo = Infinity, hi = -Infinity;
+      for (let q = j; q < Math.min(N, j + porPx); q++) { const v = s.arr[at(i0 + q)]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      arr.push([j, lo, hi]); if (lo < ymin) ymin = lo; if (hi > ymax) ymax = hi;
+    }
+    return arr;
+  });
+  if (opt.minSpan && ymax - ymin < opt.minSpan) { const c = (ymax + ymin) / 2; ymin = c - opt.minSpan / 2; ymax = c + opt.minSpan / 2; }
+  const pad = (ymax - ymin) * 0.08 || 1; ymin -= pad; ymax += pad;
+  const X = j => mL + j / (N - 1) * pw, Y = v => mT + (1 - (v - ymin) / (ymax - ymin)) * ph;
+  // grade
+  g.font = "11px Segoe UI"; g.textAlign = "right"; g.textBaseline = "middle";
+  const ty = ticks(ymin, ymax, 5), dy = casas(ty.st);
+  for (const v of ty.out) { const y = Y(v); g.strokeStyle = "#263349"; g.beginPath(); g.moveTo(mL, y); g.lineTo(mL + pw, y); g.stroke(); g.fillStyle = "#94a3b8"; g.fillText(v.toFixed(dy), mL - 6, y); }
+  const dur = N / fs, tx = ticks(-dur, 0, 6), dx = casas(tx.st);
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (const tt of tx.out) { const x = mL + (1 + tt / dur) * pw; if (x < mL - 1) continue; g.strokeStyle = "#263349"; g.beginPath(); g.moveTo(x, mT); g.lineTo(x, mT + ph); g.stroke(); g.fillStyle = "#94a3b8"; g.fillText((opt.ms ? (tt * 1000).toFixed(Math.max(0, dx - 3)) : tt.toFixed(dx)) + (opt.ms ? " ms" : " s"), x, mT + ph + 6); }
+  g.strokeStyle = "#475569"; g.strokeRect(mL, mT, pw, ph);
+  g.save(); g.beginPath(); g.rect(mL, mT, pw, ph); g.clip();
+  // marcas
+  for (const m of marcas) {
+    if (m.i < i0 || m.i >= i1) continue;
+    const x = X(m.i - i0); g.strokeStyle = m.tipo === "e" ? "#f87171" : "#fbbf24"; g.setLineDash([4, 4]);
+    g.beginPath(); g.moveTo(x, mT); g.lineTo(x, mT + ph); g.stroke(); g.setLineDash([]);
+    if (m.tipo === "m") { g.fillStyle = "#fbbf24"; g.textAlign = "left"; g.textBaseline = "top"; g.fillText(m.txt.slice(0, 22), x + 3, mT + 3); }
+  }
+  // séries
+  series.forEach((s, si) => {
+    g.strokeStyle = s.cor; g.lineWidth = s.w || 1.6; g.beginPath();
+    pts[si].forEach(([j, lo, hi], q) => { const x = X(j); if (q === 0) g.moveTo(x, Y(lo)); else g.lineTo(x, Y(lo)); if (hi !== lo) g.lineTo(x, Y(hi)); });
+    g.stroke();
+  });
+  g.restore();
+  // legenda
+  let lx = mL + 8; g.font = "12px Segoe UI"; g.textAlign = "left"; g.textBaseline = "middle";
+  for (const s of series) { g.fillStyle = s.cor; g.fillRect(lx, mT + 10, 14, 3); g.fillStyle = "#e2e8f0"; g.fillText(s.nome, lx + 18, mT + 11); lx += g.measureText(s.nome).width + 38; }
+}
+
+function plotXY(cv, i0, i1) {
+  const { g, W, H } = prepararCanvas(cv);
+  const S = Math.min(W, H) - 30, cx = W / 2, cy = H / 2;
+  if (i1 - i0 < 2) return;
+  let r = 1; for (let i = i0; i < i1; i++) { const p = at(i); r = Math.max(r, Math.abs(VA[p]), Math.abs(VB[p])); }
+  r *= 1.12; const sc = S / 2 / r;
+  g.strokeStyle = "#263349"; g.beginPath(); g.moveTo(cx - S / 2, cy); g.lineTo(cx + S / 2, cy); g.moveTo(cx, cy - S / 2); g.lineTo(cx, cy + S / 2); g.stroke();
+  // círculo de referência com o Vrms médio
+  let vr = 0; for (let i = i0; i < i1; i++) vr += VR[at(i)]; vr /= (i1 - i0);
+  g.strokeStyle = "#475569"; g.setLineDash([4, 4]); g.beginPath(); g.arc(cx, cy, vr * Math.SQRT2 * sc, 0, 2 * Math.PI); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = "#a78bfa"; g.lineWidth = 1.4; g.beginPath();
+  const passo = Math.max(1, Math.floor((i1 - i0) / 3000));
+  for (let i = i0; i < i1; i += passo) { const p = at(i), x = cx + VA[p] * sc, y = cy - VB[p] * sc; if (i === i0) g.moveTo(x, y); else g.lineTo(x, y); }
+  g.stroke();
+  g.fillStyle = "#94a3b8"; g.font = "11px Segoe UI"; g.textAlign = "left";
+  g.fillText("vα →", cx + S / 2 - 30, cy - 6); g.fillText("↑ vβ", cx + 4, cy - S / 2 + 10);
+  g.fillText("tracejado: círculo de Vrms·√2", 8, H - 8);
+}
+
+// ============================== Indicadores ==============================
+function estat(arr, i0, i1) {
+  let s = 0, mn = Infinity, mx = -Infinity;
+  for (let i = i0; i < i1; i++) { const v = arr[at(i)]; s += v; if (v < mn) mn = v; if (v > mx) mx = v; }
+  return { m: s / (i1 - i0), mn, mx };
+}
+const br = (x, d) => isFinite(x) ? x.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }) : "--";
+function indicadores(e, i0F, i0S) {
+  if (e - i0S < 2) return;
+  const f = estat(F, i0S, e), v = estat(VR, i0S, e);
+  $("kF").textContent = br(f.m, 3) + " Hz"; $("kF2").textContent = "mín " + br(f.mn, 3) + " · máx " + br(f.mx, 3);
+  $("kFr").textContent = br((f.mx - f.mn) * 1000, 1) + " mHz";
+  $("kV").textContent = br(v.m, 2) + " V"; $("kV2").textContent = "mín " + br(v.mn, 2) + " · máx " + br(v.mx, 2);
+  $("kVr").textContent = br(v.mx - v.mn, 2) + " V";
+  if (e - i0F > 2) {
+    const dc = estat(V, i0F, e);
+    let sa = 0, sb = 0; for (let i = i0F; i < e; i++) { const p = at(i); sa += VA[p] * VA[p]; sb += VB[p] * VB[p]; }
+    $("kDc").textContent = br(dc.m, 2) + " V";
+    $("kQ").textContent = sa > 0 ? br(Math.sqrt(sb / sa), 4) : "--";
+  }
+}
+
+// ============================== Laço de desenho ==============================
+function desenhar() {
+  const guardadas = Math.min(n, CAP);
+  const fim = pausado ? viewEnd : n;
+  const ini = n - guardadas;
+  const wF = Math.round(+$("winF").value * fs), wS = Math.round(+$("winS").value * fs);
+  const i0F = Math.max(ini, fim - wF), i0S = Math.max(ini, fim - wS);
+  plotSerie($("cWave"), i0F, fim, [{ arr: V, cor: "#64748b", nome: "v", w: 1.2 }, { arr: VA, cor: "#38bdf8", nome: "vα" }, { arr: VB, cor: "#fb923c", nome: "vβ" }], { ms: true, minSpan: 10 });
+  plotSerie($("cF"), i0S, fim, [{ arr: F, cor: "#4ade80", nome: "f̂ (Hz)" }], { minSpan: 0.02 });
+  plotSerie($("cV"), i0S, fim, [{ arr: VR, cor: "#38bdf8", nome: "Vrms (V)" }], { minSpan: 0.5 });
+  plotXY($("cXY"), i0F, fim);
+  indicadores(fim, i0F, i0S);
+  if (pausado) $("posTxt").textContent = "−" + ((n - fim) / fs).toFixed(1) + " s";
+}
+let ultimoQuadro = 0;
+function quadro(t) {
+  if (!pausado && t - ultimoQuadro > 33) { ultimoQuadro = t; desenhar(); }
+  requestAnimationFrame(quadro);
+}
+requestAnimationFrame(quadro);
+setInterval(() => {
+  $("stTaxa").textContent = recebidasSeg; recebidasSeg = 0;
+  $("stFs").textContent = br(fs, 2); $("stGap").textContent = gaps; $("stDesc").textContent = descartadas; $("stInv").textContent = invalidas;
+  $("stMem").textContent = br(Math.min(n, CAP) / fs, 0) + " s";
+  $("stGap").style.color = gaps ? "#f87171" : ""; $("stDesc").style.color = descartadas ? "#f87171" : "";
+}, 1000);
+window.addEventListener("resize", desenhar);
+tabelaEventos();
+if (!("serial" in navigator)) aviso("Web Serial indisponível neste navegador: use Chrome ou Edge no computador. O modo Demonstração funciona em qualquer navegador.");
+</script>
+</body>
+</html>

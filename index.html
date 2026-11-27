@@ -20,6 +20,18 @@
         .min-max { display: flex; justify-content: space-between; margin-top: 15px; padding-top: 10px; border-top: 1px solid #334155; font-size: 0.9rem; }
         .grid-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 20px; }
         .chart-container { position: relative; height: 240px; width: 100%; }
+        .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-teste { background: #1e293b; border: 1px solid #475569; color: #a78bfa; cursor: pointer; font-size: 1rem; font-family: inherit; }
+        .overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.75); display: none; align-items: center; justify-content: center; z-index: 10; }
+        .modal { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px; width: min(340px, 90vw); }
+        .modal h2 { margin: 0 0 6px; font-size: 1.1rem; color: #a78bfa; }
+        .modal p { margin: 0 0 14px; font-size: 0.85rem; color: #94a3b8; }
+        .modal input { width: 100%; box-sizing: border-box; background: #0f172a; color: #f8fafc; border: 1px solid #334155; padding: 10px 12px; border-radius: 6px; font-size: 1rem; }
+        .modal .acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+        .modal button { border: none; padding: 9px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: inherit; }
+        .modal .b-ok { background: #a78bfa; color: #0f172a; }
+        .modal .b-cancel { background: #334155; color: #f8fafc; }
+        .modal .erro { color: #f87171; font-size: 0.85rem; margin-top: 8px; min-height: 1.1em; }
     </style>
 </head>
 <body>
@@ -29,7 +41,10 @@
             <h1>⚡ Monitor de Qualidade de Energia (SOGI-PLL)</h1>
             <div class="status-bar"><span class="dot" id="status-dot"></span><span id="status-texto">Iniciando...</span></div>
         </div>
-        <a href="baixar_csv.html" class="btn-nav">📊 Histórico / CSV</a>
+        <div class="nav">
+            <a href="baixar_csv.html" class="btn-nav">📊 Histórico / CSV</a>
+            <button type="button" class="btn-nav btn-teste" id="btn-teste">🔬 Modo Teste</button>
+        </div>
     </header>
     <div class="grid-cards">
         <div class="card">
@@ -52,6 +67,19 @@
         <div class="card"><div class="card-title">Tensão RMS (V)</div><div class="chart-container" id="svg-tensao"></div></div>
         <div class="card"><div class="card-title">Frequência (Hz)</div><div class="chart-container" id="svg-freq"></div></div>
     </div>
+</div>
+
+<div class="overlay" id="overlay-teste">
+    <form class="modal" id="form-teste">
+        <h2>🔬 Modo Teste</h2>
+        <p>Amostras a 1200 Hz pela USB. Digite a senha para continuar.</p>
+        <input type="password" id="senha-teste" placeholder="Senha" autocomplete="current-password">
+        <div class="erro" id="erro-teste"></div>
+        <div class="acoes">
+            <button type="button" class="b-cancel" id="cancelar-teste">Cancelar</button>
+            <button type="submit" class="b-ok">Entrar</button>
+        </div>
+    </form>
 </div>
 
 <script>
@@ -191,6 +219,53 @@
             txt.innerText = "Erro: " + e.message;
         }
     }
+
+    // =========================================================================
+    // ACESSO AO MODO TESTE
+    // Guarda só o SHA-256 da senha (a senha em si não aparece no código).
+    // Para trocar a senha, gere o hash no console do navegador (F12) com:
+    //   crypto.subtle.digest("SHA-256", new TextEncoder().encode("NOVA_SENHA")).then(b => console.log([...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("")))
+    // e cole o resultado aqui E no teste.html (constante HASH_SENHA_TESTE).
+    // =========================================================================
+    const HASH_SENHA_TESTE = "92eb2d4498a995cc525a3373fbe00ccbe25c053a439a30986a494e4b51e01ff6";
+
+    async function sha256(txt) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt));
+        return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
+
+    const overlayTeste = document.getElementById('overlay-teste');
+    const campoSenha = document.getElementById('senha-teste');
+    const erroTeste = document.getElementById('erro-teste');
+
+    function abrirTeste() {
+        erroTeste.innerText = "";
+        campoSenha.value = "";
+        overlayTeste.style.display = 'flex';
+        campoSenha.focus();
+    }
+    function fecharTeste() { overlayTeste.style.display = 'none'; }
+
+    document.getElementById('btn-teste').onclick = abrirTeste;
+    document.getElementById('cancelar-teste').onclick = fecharTeste;
+    overlayTeste.addEventListener('click', e => { if (e.target === overlayTeste) fecharTeste(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharTeste(); });
+
+    document.getElementById('form-teste').addEventListener('submit', async e => {
+        e.preventDefault();
+        try {
+            const h = await sha256(campoSenha.value);
+            if (h === HASH_SENHA_TESTE) {
+                sessionStorage.setItem('acessoTeste', h);
+                window.location.href = 'teste.html';
+            } else {
+                erroTeste.innerText = "Senha incorreta.";
+                campoSenha.select();
+            }
+        } catch (err) {
+            erroTeste.innerText = "Navegador sem suporte (abra pelo link https).";
+        }
+    });
 
     carregarHistorico().then(() => {
         atualizar();
